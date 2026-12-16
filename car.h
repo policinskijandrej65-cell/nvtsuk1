@@ -5,12 +5,22 @@
 const QStringList CAR_TYPES = {"грузовой", "легковой", "автобус", "прицеп"};
 const QStringList FIRMS = {"ВАЗ", "Audi", "BMW", "Daewoo", "Nissan", "Renault"};
 //машинки врум
+
+struct browserProps
+{
+    QString carFirm;
+    int amount;
+    int price;
+    unsigned int id;
+};
+
 class Car
 {
 public:
     Car();
     QString car_type;
-    int number_record;
+    // int number_record;
+    unsigned int id;
 
 private:
     struct MainProperties

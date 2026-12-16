@@ -16,6 +16,7 @@ Car::Car()
     this->date_last_delivery = QDate::currentDate();
 }
 
+
 bool Car::operator<(const Car &other) const
 {
     //тип, объем двигателя, вместимость, цена, название модели

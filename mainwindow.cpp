@@ -23,11 +23,11 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(ui->insert10, SIGNAL(clicked()), this, SLOT(insert10()));
 
-    connect(ui->choose, SIGNAL(clicked()), this, SLOT(only_type()));
+    // connect(ui->choose, SIGNAL(clicked()), this, SLOT(only_type()));
 
-    connect(ui->cancel, SIGNAL(clicked()), this, SLOT(cancel()));
+    // connect(ui->cancel, SIGNAL(clicked()), this, SLOT(cancel()));
     ui->type_selector->addItems(CAR_TYPES);
-    ui->only_type->addItems(CAR_TYPES);
+    //ui->only_type->addItems(CAR_TYPES);
     ui->firm_selector_2->addItems((FIRMS));
     ui->brand_name->setValidator(new Validator(this));
     QFont mono("Courier New", 10);
@@ -36,26 +36,32 @@ MainWindow::MainWindow(QWidget *parent)
 }
 
 
-void MainWindow::addToBase(Car *current_record, int *number)
+void MainWindow::addToBase(Car *current_record, int free_space)
 {
+    records[number] = current_record;
+    records[number]->setCarFifm(ui->firm_selector_2->currentText());
+    records[number]->setAmount(ui->amount->value());
+    records[number]->setBrandName(ui->brand_name->text());
+    records[number]->setClimateControl(ui->climate_control->isChecked());
+    records[number]->setDateLastDelivery(ui->date_last_delivery->date());
+    records[number]->setEngineV(ui->engine_v->value());
+    records[number]->setFrom_1To_100(ui->from_1_to_100->value());
+    records[number]->setHumanCapacity(ui->human_capacity->value());
+    records[number]->setMaxSpeed(ui->max_speed->value());
+    records[number]->setPrice(ui->price->value());
+    records[number]->setType(ui->type_selector->currentText());
+    records[number]->setWeightCapacity(ui->weight_capacity->value());
+    if (free_space != -1)
+    {
+        records[number]->id = free_space;
+    }
+    else
+    {
+        records[number]->id = number;
+        number++;
+    }
 
-    records[*number] = current_record;
-    sorted[*number] = current_record;
-    records[*number]->setCarFifm(ui->firm_selector_2->currentText());
-    records[*number]->number_record = *number;
-    records[*number]->setAmount(ui->amount->value());
-    records[*number]->setBrandName(ui->brand_name->text());
-    records[*number]->setClimateControl(ui->climate_control->isChecked());
-    records[*number]->setDateLastDelivery(ui->date_last_delivery->date());
-    records[*number]->setEngineV(ui->engine_v->value());
-    records[*number]->setFrom_1To_100(ui->from_1_to_100->value());
-    records[*number]->setHumanCapacity(ui->human_capacity->value());
-    records[*number]->setMaxSpeed(ui->max_speed->value());
-    records[*number]->setPrice(ui->price->value());
-    records[*number]->setType(ui->type_selector->currentText());
-    records[*number]->setWeightCapacity(ui->weight_capacity->value());
 
-    (*number)++;
 }
 
 void MainWindow::update_browser(Car* selectedCar)
@@ -114,7 +120,7 @@ void MainWindow::update_browser(Car* selectedCar)
 
     for (int item = 0; item < number; item++)
     {
-        records[item]->number_record = item;
+        //records[item]->number_record = item;
         QString info = (records[item]->getBrandName());
         int space = info.length();
         while (space < 35)
@@ -130,10 +136,6 @@ void MainWindow::update_browser(Car* selectedCar)
             space++;
         }
         info += QString::number(records[item]->getPrice());
-        // QString info = (records[item]->getBrandName()) + "                " +
-        // (QString::number(records[item]->getAmount())) + "                         " +
-        // (QString::number(records[item]->getPrice())) + "          ";
-
         ui->browse_records->insertItem(number, info);
 
         //определяем новое положение записи
@@ -181,8 +183,7 @@ void MainWindow::createRecord()
 
     Car *current_record = new Car();
 
-    addToBase(current_record, &number);
-
+    addToBase(current_record, free_space);
     // передаём указатель на новую запись (чтобы в браузере выделить)
     update_browser(current_record);
 }
@@ -201,6 +202,7 @@ void MainWindow::deleteRecord()
     }
 
     records[number - 1] = nullptr;
+    free_space = records[number - 1]->id;
     number--;
 
     // проверяем, остались ли записи
@@ -250,7 +252,7 @@ void MainWindow::saveButtonPressed()
     records[row]->setPrice(ui->price->value());
     records[row]->setType(ui->type_selector->currentText());
     records[row]->setWeightCapacity(ui->weight_capacity->value());
-    records[row]->number_record = number;
+    // records[row]->number_record = number;
 
     update_browser(records[row]);
 }
@@ -311,7 +313,7 @@ void MainWindow::insert10()
         {
             Car *current_record = new Car();
 
-            addToBase(current_record, &number);
+            addToBase(current_record, free_space);
             current_record->setBrandName("exampleCar"+QString::number(number));
             current_record->setAmount(i);
             current_record->setEngineV(0.5 * i + i / 10);
@@ -327,77 +329,89 @@ void MainWindow::insert10()
     }
 }
 
-void MainWindow::only_type()
+// void MainWindow::only_type()
+// {
+//     ui->browse_records->clear();
+//     for (int i = 0; i < number; i++)
+//     {
+//         records[i] = sorted[i];
+//     }
+//     int count = 0;
+//     for (int item = 0; item < number; item++)
+//     {
+//         if (records[item]->car_type == ui->only_type->currentText() &&
+//             records[item]->getHumanCapacity() == ui->only_capacity->value())
+//         {
+//             records[count] = records[item];
+//             QString info = (records[item]->getBrandName());
+//             int space = info.length();
+//             while (space < 35)
+//             {
+//                 info += " ";
+//                 space++;
+//             }
+//             space += QString::number(records[item]->getAmount()).length();
+//             info += QString::number(records[item]->getAmount());
+//             while (space < 42)
+//             {
+//                 info += " ";
+//                 space++;
+//             }
+//             info += QString::number(records[item]->getPrice());
+//             ui->browse_records->insertItem(count, info);
+//             count++;
+//         }
+//     }
+//     ui->amount->setDisabled(true);
+//     ui->human_capacity->setDisabled(true);
+//     ui->weight_capacity->setDisabled(true);
+//     ui->type_selector->setDisabled(true);
+//     ui->firm_selector_2->setDisabled(true);
+//     ui->brand_name->setDisabled(true);
+//     ui->price->setDisabled(true);
+//     ui->date_last_delivery->setDisabled(true);
+//     ui->engine_v->setDisabled(true);
+//     ui->max_speed->setDisabled(true);
+//     ui->from_1_to_100->setDisabled(true);
+//     ui->climate_control->setDisabled(true);
+// }
+// void MainWindow::cancel()
+// {
+//     for (int i = 0; i < number; i++)
+//     {
+//         records[i] = sorted[i];
+//     }
+//     update_browser();
+//     ui->amount->setDisabled(false);
+//     ui->human_capacity->setDisabled(false);
+//     ui->weight_capacity->setDisabled(false);
+//     ui->type_selector->setDisabled(false);
+//     ui->firm_selector_2->setDisabled(false);
+//     ui->brand_name->setDisabled(false);
+//     ui->price->setDisabled(false);
+//     ui->date_last_delivery->setDisabled(false);
+//     ui->engine_v->setDisabled(false);
+//     ui->max_speed->setDisabled(false);
+//     ui->from_1_to_100->setDisabled(false);
+//     ui->climate_control->setDisabled(false);
+//     //onTypeChanged(ui->type_selector->currentText());
+// }
+void saveInDatabase()
 {
-    ui->browse_records->clear();
-    for (int i = 0; i < number; i++)
-    {
-        records[i] = sorted[i];
-    }
 
-    int count = 0;
-    for (int item = 0; item < number; item++)
-    {
-        if (records[item]->car_type == ui->only_type->currentText() &&
-            records[item]->getHumanCapacity() == ui->only_capacity->value())
-        {
-            records[count] = records[item];
-            QString info = (records[item]->getBrandName());
-            int space = info.length();
-            while (space < 35)
-            {
-                info += " ";
-                space++;
-            }
-            space += QString::number(records[item]->getAmount()).length();
-            info += QString::number(records[item]->getAmount());
-            while (space < 42)
-            {
-                info += " ";
-                space++;
-            }
-            info += QString::number(records[item]->getPrice());
-            ui->browse_records->insertItem(count, info);
-            count++;
-        }
-    }
-    ui->amount->setDisabled(true);
-    ui->human_capacity->setDisabled(true);
-    ui->weight_capacity->setDisabled(true);
-    ui->type_selector->setDisabled(true);
-    ui->firm_selector_2->setDisabled(true);
-    ui->brand_name->setDisabled(true);
-    ui->price->setDisabled(true);
-    ui->date_last_delivery->setDisabled(true);
-    ui->engine_v->setDisabled(true);
-    ui->max_speed->setDisabled(true);
-    ui->from_1_to_100->setDisabled(true);
-    ui->climate_control->setDisabled(true);
 }
-
-void MainWindow::cancel()
+void openFromDatabase()
 {
-    for (int i = 0; i < number; i++)
-    {
-        records[i] = sorted[i];
-    }
-    update_browser();
-    ui->amount->setDisabled(false);
-    ui->human_capacity->setDisabled(false);
-    ui->weight_capacity->setDisabled(false);
-    ui->type_selector->setDisabled(false);
-    ui->firm_selector_2->setDisabled(false);
-    ui->brand_name->setDisabled(false);
-    ui->price->setDisabled(false);
-    ui->date_last_delivery->setDisabled(false);
-    ui->engine_v->setDisabled(false);
-    ui->max_speed->setDisabled(false);
-    ui->from_1_to_100->setDisabled(false);
-    ui->climate_control->setDisabled(false);
 
-    //onTypeChanged(ui->type_selector->currentText());
 }
+void saveAsInDatabase()
+{
 
+}
+void createNewInDatabase()
+{
+
+}
 
 MainWindow::~MainWindow()
 {
