@@ -2,6 +2,7 @@
 #include "./ui_mainwindow.h"
 #include "validator.h"
 #include "QMessageBox"
+#include "carsdatabase.h"
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -396,19 +397,19 @@ void MainWindow::insert10()
 //     ui->climate_control->setDisabled(false);
 //     //onTypeChanged(ui->type_selector->currentText());
 // }
-void saveInDatabase()
+void MainWindow::saveInDatabase()
 {
 
 }
-void openFromDatabase()
+void MainWindow::openFromDatabase()
 {
 
 }
-void saveAsInDatabase()
+void MainWindow::saveAsInDatabase()
 {
 
 }
-void createNewInDatabase()
+void MainWindow::createNewInDatabase()
 {
 
 }

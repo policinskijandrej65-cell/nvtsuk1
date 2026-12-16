@@ -8,7 +8,7 @@ const QStringList FIRMS = {"ВАЗ", "Audi", "BMW", "Daewoo", "Nissan", "Renault
 
 struct browserProps
 {
-    QString carFirm;
+    QString brandName;
     int amount;
     int price;
     unsigned int id;

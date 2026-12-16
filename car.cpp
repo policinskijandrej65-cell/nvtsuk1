@@ -3,7 +3,7 @@
 Car::Car()
 {
     this->props.car_firm = FIRMS.at(0);
-    this->number_record = 0;
+    this->id = 0;
     this->amount = 0;
     this->props.brand_name = "";
     this->props.engine_V = 0;
@@ -33,11 +33,6 @@ bool Car::operator<(const Car &other) const
                 if (price == other.price)
                 {
                     if (props.brand_name < other.props.brand_name) return true;
-                    if (props.brand_name == other.props.brand_name)
-                    {
-                        if (number_record < other.number_record) return true;
-                    }
-
                 }
             }
 
