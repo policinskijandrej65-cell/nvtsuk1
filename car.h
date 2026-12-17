@@ -19,7 +19,6 @@ class Car
 public:
     Car();
     QString car_type;
-    // int number_record;
     unsigned int id;
 
 private:

@@ -3,6 +3,7 @@
 
 #include <QMainWindow>
 #include "car.h"
+#include "carsdatabase.h"
 QT_BEGIN_NAMESPACE
 namespace Ui {
 class MainWindow;
@@ -19,15 +20,12 @@ public:
 
 private:
     Ui::MainWindow *ui;
+    void update_browser();
     int last_amount = 0;
-    Car *records[100] = {};
-    Car *sorted[100] = {};
-    int number = 0;
-    int free_space;
-    void update_browser(Car* selectedCar = nullptr);
+    CarsDatabase db;
 
 private slots:
-    void addToBase(Car *current_record, int free_space);
+    void fillCarFromUI(Car &current_record);
     void createRecord();
     void deleteRecord();
     void saveButtonPressed();

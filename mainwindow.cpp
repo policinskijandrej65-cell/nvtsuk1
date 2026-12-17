@@ -2,12 +2,12 @@
 #include "./ui_mainwindow.h"
 #include "validator.h"
 #include "QMessageBox"
-#include "carsdatabase.h"
+
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
-{
+{       
     ui->setupUi(this);
 
     connect(ui->Save_button, SIGNAL(clicked()), this, SLOT(saveButtonPressed()));
@@ -37,134 +37,53 @@ MainWindow::MainWindow(QWidget *parent)
 }
 
 
-void MainWindow::addToBase(Car *current_record, int free_space)
+void MainWindow::fillCarFromUI(Car &current_record)
 {
-    records[number] = current_record;
-    records[number]->setCarFifm(ui->firm_selector_2->currentText());
-    records[number]->setAmount(ui->amount->value());
-    records[number]->setBrandName(ui->brand_name->text());
-    records[number]->setClimateControl(ui->climate_control->isChecked());
-    records[number]->setDateLastDelivery(ui->date_last_delivery->date());
-    records[number]->setEngineV(ui->engine_v->value());
-    records[number]->setFrom_1To_100(ui->from_1_to_100->value());
-    records[number]->setHumanCapacity(ui->human_capacity->value());
-    records[number]->setMaxSpeed(ui->max_speed->value());
-    records[number]->setPrice(ui->price->value());
-    records[number]->setType(ui->type_selector->currentText());
-    records[number]->setWeightCapacity(ui->weight_capacity->value());
-    if (free_space != -1)
-    {
-        records[number]->id = free_space;
-    }
-    else
-    {
-        records[number]->id = number;
-        number++;
-    }
-
-
+    current_record.setCarFifm(ui->firm_selector_2->currentText());
+    current_record.setAmount(ui->amount->value());
+    current_record.setBrandName(ui->brand_name->text());
+    current_record.setClimateControl(ui->climate_control->isChecked());
+    current_record.setDateLastDelivery(ui->date_last_delivery->date());
+    current_record.setEngineV(ui->engine_v->value());
+    current_record.setFrom_1To_100(ui->from_1_to_100->value());
+    current_record.setHumanCapacity(ui->human_capacity->value());
+    current_record.setMaxSpeed(ui->max_speed->value());
+    current_record.setPrice(ui->price->value());
+    current_record.setType(ui->type_selector->currentText());
+    current_record.setWeightCapacity(ui->weight_capacity->value());
 }
 
-void MainWindow::update_browser(Car* selectedCar)
+void MainWindow::update_browser()
 {
-    if (number <= 0)
-    {
-        ui->browse_records->clear();
-        return;
-    }
-
-
-    //если запись не передана, сохраняем текущую выбранную запись
-    if (selectedCar == nullptr)
-    {
-        int row = ui->browse_records->currentRow();
-
-        if (row >= 0 && row < number)
-        {
-            selectedCar = records[row];
-        }
-    }
-
-    // Ищем selectedCar, удаляем его с текущей позиции и закрываем место удаления
-    int old_pos = 0;
-    for (old_pos; old_pos < number && records[old_pos] != selectedCar; old_pos++);
-
-
-    //перемещаем запись, когда она найдена
-    if (old_pos < number)
-    {
-        for (int new_pos = old_pos; new_pos < number - 1; new_pos++)
-        {
-            records[new_pos] = records[new_pos + 1];
-        }
-
-        number--;
-
-        // Находим место вставки
-        int pos = 0;
-        for (pos; pos < number && *records[pos] < *selectedCar; pos++);
-
-        // Сдвигаем элементы вправо и вставляем запись
-        for (int move = number; move > pos; move--)
-        {
-            records[move] = records[move - 1];
-        }
-
-        records[pos] = selectedCar;
-        number++;
-    }
-
     ui->browse_records->clear();
 
-    //запоминаем позицию нужной записи
-    int selectedRow = -1;
+    QVector<browserProps> browser;
+    browser = db.records();
 
-    for (int item = 0; item < number; item++)
+    for (int item = 0; item < browser.size(); item++)
     {
-        //records[item]->number_record = item;
-        QString info = (records[item]->getBrandName());
+        QString info = browser[item].brandName;
         int space = info.length();
         while (space < 35)
         {
             info += " ";
             space++;
         }
-        space += QString::number(records[item]->getAmount()).length();
-        info += QString::number(records[item]->getAmount());
+        space += QString::number(browser[item].amount).length();
+        info += QString::number(browser[item].amount);
         while (space < 42)
         {
             info += " ";
             space++;
         }
-        info += QString::number(records[item]->getPrice());
-        ui->browse_records->insertItem(number, info);
-
-        //определяем новое положение записи
-        if (records[item] == selectedCar)
-        {
-            selectedRow = item;
-        }
+        info += QString::number(browser[item].price);
+        QListWidgetItem *listItem = new QListWidgetItem(info, ui->browse_records);
+        listItem->setData(Qt::UserRole, browser[item].id);
     }
-
-    // выделяем запись
-    if (selectedRow >= 0)
-    {
-        ui->browse_records->setCurrentRow(selectedRow);
-    }
-    qDebug() << "Выделена строка:" << selectedRow;
-    qDebug() << "Адрес записи:" << selectedCar;
 }
-
-
 
 void MainWindow::createRecord()
 {
-    if (number >= 100)
-    {
-        QMessageBox::warning(this, "Ошибка", "переполнение хранилища (лимит 100 записей).\n"
-                                             "удалите хотя бы одну запись для создания новой");
-        return;
-    }
 
     if (!ui->brand_name->hasAcceptableInput())
     {
@@ -182,57 +101,42 @@ void MainWindow::createRecord()
         return;
     }
 
-    Car *current_record = new Car();
+    Car current_record;
 
-    addToBase(current_record, free_space);
-    // передаём указатель на новую запись (чтобы в браузере выделить)
-    update_browser(current_record);
+    fillCarFromUI(current_record);
+    int newRow = db.append(current_record);
+    update_browser();
+    ui->browse_records->setCurrentRow(newRow);
 }
 
 
 void MainWindow::deleteRecord()
 {
     int row = ui->browse_records->currentRow();
-    if (row < 0 || row >= number) return;
+    if (row < 0) return;
 
-    delete records[row];
+    QListWidgetItem *item = ui->browse_records->item(row);
+    if (item == nullptr) return;
 
-    for (int item = row; item < number - 1; item++)
+    unsigned int id = item->data(Qt::UserRole).toUInt();
+    db.remove(id);
+    update_browser();
+
+    if (db.count() > 0)
     {
-        records[item] = records[item + 1];
+        int newRow = (row < db.count()) ? row : db.count() - 1;
+        ui->browse_records->setCurrentRow(newRow);
     }
-
-    records[number - 1] = nullptr;
-    free_space = records[number - 1]->id;
-    number--;
-
-    // проверяем, остались ли записи
-    if (number == 0)
-    {
-        ui->browse_records->clear();
-        return;
-    }
-
-
-    // Если есть следующий элемент, выбираем его если удалили последний, выбираем предыдущий
-    int newRow = (row < number) ? row : number - 1;
-
-    update_browser(records[newRow]);
-
-
-    qDebug() << "Удаляем строку:" << row;
-    qDebug() << "Количество записей:" << number;
-    qDebug() << "Выбираем строку:" << newRow;
-    qDebug() << "Название:" << records[newRow]->getBrandName();
-    qDebug() << "Адрес:" << records[newRow];
 }
 
 
 void MainWindow::saveButtonPressed()
 {
     int row = ui->browse_records->currentRow();
-    if (row < 0 || row >= number) return;
+    if (row < 0) return;
 
+    QListWidgetItem *item = ui->browse_records->item(row);
+    if (item == nullptr) return;
     if (!ui->brand_name->hasAcceptableInput())
     {
         QMessageBox::warning(this, "Ошибка",
@@ -240,22 +144,16 @@ void MainWindow::saveButtonPressed()
                              "Оно должно начинаться с буквы и содержать только латинские буквы и цифры.");
         return;
     }
+    Car updatedCar;
+    updatedCar.id = item->data(Qt::UserRole).toUInt();
+    fillCarFromUI(updatedCar);
 
-    records[row]->setCarFifm(ui->firm_selector_2->currentText());
-    records[row]->setAmount(ui->amount->value());
-    records[row]->setBrandName(ui->brand_name->text());
-    records[row]->setClimateControl(ui->climate_control->isChecked());
-    records[row]->setDateLastDelivery(ui->date_last_delivery->date());
-    records[row]->setEngineV(ui->engine_v->value());
-    records[row]->setFrom_1To_100(ui->from_1_to_100->value());
-    records[row]->setHumanCapacity(ui->human_capacity->value());
-    records[row]->setMaxSpeed(ui->max_speed->value());
-    records[row]->setPrice(ui->price->value());
-    records[row]->setType(ui->type_selector->currentText());
-    records[row]->setWeightCapacity(ui->weight_capacity->value());
-    // records[row]->number_record = number;
-
-    update_browser(records[row]);
+    int newRow = db.update(updatedCar);
+    update_browser();
+    if (newRow >= 0)
+    {
+        ui->browse_records->setCurrentRow(newRow);
+    }
 }
 
 
@@ -286,117 +184,54 @@ void MainWindow::onAmountChanged(int newValue)
 
 void MainWindow::currentRowChanged(int row)
 {
-    if (row < 0 || row >= number) return;
+    if (row < 0) return;
+    QListWidgetItem *item = ui->browse_records->item(row);
+    if (item == nullptr) return;
 
-    ui->brand_name->setText(records[row]->getBrandName());
-    ui->amount->setValue(records[row]->getAmount());
-    ui->price->setValue(records[row]->getPrice());
-    ui->engine_v->setValue(records[row]->getEngineV());
-    ui->human_capacity->setValue(records[row]->getHumanCapacity());
-    ui->weight_capacity->setValue(records[row]->getWeightCapacity());
-    ui->max_speed->setValue(records[row]->getMaxSpeed());
-    ui->from_1_to_100->setValue(records[row]->getFrom_1To_100());
-    ui->climate_control->setChecked(records[row]->getClimateControl());
-    ui->type_selector->setCurrentText(records[row]->getType());
-    ui->firm_selector_2->setCurrentText(records[row]->getCarFirm());
-    ui->date_last_delivery->setDate(records[row]->getDateLastDelivery());
+    unsigned int id = item->data(Qt::UserRole).toUInt();
+    Car record;
+    db.record(id, record);
+    ui->amount->blockSignals(true);
+    ui->amount->setValue(record.getAmount());
+    last_amount = record.getAmount();
+    ui->amount->blockSignals(false);
+
+    ui->brand_name->setText(record.getBrandName());
+    ui->price->setValue(record.getPrice());
+    ui->engine_v->setValue(record.getEngineV());
+    ui->human_capacity->setValue(record.getHumanCapacity());
+    ui->weight_capacity->setValue(record.getWeightCapacity());
+    ui->max_speed->setValue(record.getMaxSpeed());
+    ui->from_1_to_100->setValue(record.getFrom_1To_100());
+    ui->climate_control->setChecked(record.getClimateControl());
+    ui->type_selector->setCurrentText(record.getType());
+    ui->firm_selector_2->setCurrentText(record.getCarFirm());
+    ui->date_last_delivery->setDate(record.getDateLastDelivery());
 };
 
 
 
 void MainWindow::insert10()
 {
-    if (number + 10 <= 100)
+
+    int last_row = -1;
+
+    for (int i = 0; i < 10; i++)
     {
-        Car* last_record = nullptr;
-
-        for (int i = 0; i < 10; i++)
-        {
-            Car *current_record = new Car();
-
-            addToBase(current_record, free_space);
-            current_record->setBrandName("exampleCar"+QString::number(number));
-            current_record->setAmount(i);
-            current_record->setEngineV(0.5 * i + i / 10);
-            current_record->setPrice(20+i);
-            update_browser(current_record);
-            last_record = current_record;
-        }
-        update_browser(last_record);
+        Car current_record;
+        current_record.setBrandName("exampleCar"+QString::number(db.count() + 1));
+        current_record.setAmount(i);
+        current_record.setEngineV(0.5 * i + i / 10);
+        current_record.setPrice(20+i);
+        last_row = db.append(current_record);
     }
-    else
+    update_browser();
+    if (last_row >= 0)
     {
-        QMessageBox::warning(this, "Ошибка", "Недостаточно места для добавления 10 записей!");
+        ui->browse_records->setCurrentRow(last_row);
     }
 }
 
-// void MainWindow::only_type()
-// {
-//     ui->browse_records->clear();
-//     for (int i = 0; i < number; i++)
-//     {
-//         records[i] = sorted[i];
-//     }
-//     int count = 0;
-//     for (int item = 0; item < number; item++)
-//     {
-//         if (records[item]->car_type == ui->only_type->currentText() &&
-//             records[item]->getHumanCapacity() == ui->only_capacity->value())
-//         {
-//             records[count] = records[item];
-//             QString info = (records[item]->getBrandName());
-//             int space = info.length();
-//             while (space < 35)
-//             {
-//                 info += " ";
-//                 space++;
-//             }
-//             space += QString::number(records[item]->getAmount()).length();
-//             info += QString::number(records[item]->getAmount());
-//             while (space < 42)
-//             {
-//                 info += " ";
-//                 space++;
-//             }
-//             info += QString::number(records[item]->getPrice());
-//             ui->browse_records->insertItem(count, info);
-//             count++;
-//         }
-//     }
-//     ui->amount->setDisabled(true);
-//     ui->human_capacity->setDisabled(true);
-//     ui->weight_capacity->setDisabled(true);
-//     ui->type_selector->setDisabled(true);
-//     ui->firm_selector_2->setDisabled(true);
-//     ui->brand_name->setDisabled(true);
-//     ui->price->setDisabled(true);
-//     ui->date_last_delivery->setDisabled(true);
-//     ui->engine_v->setDisabled(true);
-//     ui->max_speed->setDisabled(true);
-//     ui->from_1_to_100->setDisabled(true);
-//     ui->climate_control->setDisabled(true);
-// }
-// void MainWindow::cancel()
-// {
-//     for (int i = 0; i < number; i++)
-//     {
-//         records[i] = sorted[i];
-//     }
-//     update_browser();
-//     ui->amount->setDisabled(false);
-//     ui->human_capacity->setDisabled(false);
-//     ui->weight_capacity->setDisabled(false);
-//     ui->type_selector->setDisabled(false);
-//     ui->firm_selector_2->setDisabled(false);
-//     ui->brand_name->setDisabled(false);
-//     ui->price->setDisabled(false);
-//     ui->date_last_delivery->setDisabled(false);
-//     ui->engine_v->setDisabled(false);
-//     ui->max_speed->setDisabled(false);
-//     ui->from_1_to_100->setDisabled(false);
-//     ui->climate_control->setDisabled(false);
-//     //onTypeChanged(ui->type_selector->currentText());
-// }
 void MainWindow::saveInDatabase()
 {
 
@@ -416,10 +251,5 @@ void MainWindow::createNewInDatabase()
 
 MainWindow::~MainWindow()
 {
-    for (int i = 0; i < 100; ++i)
-    {
-        delete records[i];
-        records[i] = nullptr;
-    }
     delete ui;
 }
