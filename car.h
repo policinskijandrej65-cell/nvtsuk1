@@ -68,6 +68,9 @@ public:
     QString getCarFirm() const;
 
     bool operator<(const Car &other) const;
+
+    friend QDataStream &operator<<(QDataStream &out, const Car &car);
+    friend QDataStream &operator>>(QDataStream&in, Car &car);
 };
 
 #endif // CAR

@@ -201,3 +201,38 @@ QString Car::getCarFirm() const
 {
     return Car::props.car_firm;
 }
+
+QDataStream &operator<<(QDataStream &out, const Car &car)
+{
+    out << car.id
+        <<car.car_type
+        <<car.props.car_firm
+        <<car.props.brand_name
+        << car.props.engine_V
+        << car.props.human_capacity
+        << car.props.weight_capacity
+        << car.props.max_speed
+        << car.props.from_1_to_100
+        << car.props.climate_control
+        << car.amount
+        << car.price
+        << car.date_last_delivery;
+    return out;
+}
+QDataStream &operator>>(QDataStream&in, Car &car)
+{
+    in >> car.id
+        >> car.car_type
+        >> car.props.car_firm
+        >> car.props.brand_name
+        >> car.props.engine_V
+        >> car.props.human_capacity
+        >> car.props.weight_capacity
+        >> car.props.max_speed
+        >> car.props.from_1_to_100
+        >> car.props.climate_control
+        >> car.amount
+        >> car.price
+        >> car.date_last_delivery;
+    return in;
+}

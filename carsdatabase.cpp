@@ -1,5 +1,6 @@
 #include "carsdatabase.h"
-
+#include <QFile>
+#include <QDataStream>
 CarsDatabase::CarsDatabase()
 {
     maxId = 0;
@@ -98,6 +99,41 @@ const QVector<browserProps> CarsDatabase::records() const
     }
     return result;
 }
-// const QVector<Car> records() const; //добавить структуру для записи записи в брузер
-// bool save(QString filename) const;
-// bool load(QString filename);
+
+bool CarsDatabase::save(QString filename) const
+{
+    if (filename.isEmpty()) return false;
+    QFile file(filename);
+    if (!file.open(QIODevice::WriteOnly)) return false;
+    QDataStream out(&file);
+    out << listCars;
+    file.close();
+
+    modified = true;
+    return true;
+}
+
+
+bool CarsDatabase::load(QString filename)
+{
+    if (filename.isEmpty()) return false;
+    QFile file(filename);
+    if (!file.open(QIODevice::ReadOnly)) return false;
+
+    QDataStream in(&file);
+    in >> listCars;
+    file.close();
+
+    QHashIterator<unsigned int, Car> itr(listCars);
+    while (itr.hasNext())
+    {
+        itr.next();
+        if (itr.key() > maxId)
+        {
+            maxId = itr.key();
+        }
+    }
+
+    modified = false;
+    return true;
+}

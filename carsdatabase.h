@@ -1,6 +1,7 @@
 #ifndef CARSDATABASE_H
 #define CARSDATABASE_H
 #include "car.h"
+#include <QDataStream>
 
 class CarsDatabase
 {
@@ -9,7 +10,7 @@ public:
 private:
     unsigned int maxId;
     QHash<unsigned int, Car> listCars;
-    bool modified;
+    mutable bool modified;
 public:
     int count() const;
     int append(Car &record);
@@ -21,6 +22,8 @@ public:
     bool load(QString filename);
     void clear();
     bool isModified() const;
+
+
 };
 
 #endif // CARSDATABASE_H
