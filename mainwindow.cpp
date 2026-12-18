@@ -1,7 +1,8 @@
 #include "mainwindow.h"
 #include "./ui_mainwindow.h"
 #include "validator.h"
-#include "QMessageBox"
+#include <QMessageBox>
+#include <QFileDialog>
 
 
 MainWindow::MainWindow(QWidget *parent)
@@ -23,6 +24,8 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->Delete_button, SIGNAL(clicked()), this, SLOT(deleteRecord()));
 
     connect(ui->insert10, SIGNAL(clicked()), this, SLOT(insert10()));
+
+    connect(ui->save_mode, &QComboBox::activated, this, &MainWindow::onFileActionSelected);
 
     // connect(ui->choose, SIGNAL(clicked()), this, SLOT(only_type()));
 
@@ -144,6 +147,15 @@ void MainWindow::saveButtonPressed()
                              "Оно должно начинаться с буквы и содержать только латинские буквы и цифры.");
         return;
     }
+
+    if ( ui->date_last_delivery->date() > QDate::currentDate())
+    {
+        QMessageBox::warning(this, "Ошибка",
+                             "Дата введена неверно\n"
+                             "Она должна быть не более текущей даты.");
+        return;
+    }
+
     Car updatedCar;
     updatedCar.id = item->data(Qt::UserRole).toUInt();
     fillCarFromUI(updatedCar);
@@ -232,21 +244,117 @@ void MainWindow::insert10()
     }
 }
 
-void MainWindow::saveInDatabase()
+void MainWindow::onFileActionSelected(int index)
 {
+    switch(index)
+    {
+        case 0:
+            createNewInDatabase();
+            break;
 
+        case 1:
+            openFromDatabase();
+            break;
+
+        case 2:
+            saveInDatabase();
+            break;
+
+        case 3:
+            saveAsInDatabase();
+            break;
+    }
 }
+
+bool MainWindow::saveAsInDatabase()
+{
+    if (db.count() == 0)
+    {
+        QMessageBox::warning(this, "Предупреждение", "База данных пуста. Нечего сохранять!");
+        return false;
+    }
+
+    QString filename = QFileDialog::getSaveFileName(this, "Сохранить базу данных", "", "База данных (*.cars);;Все файлы (*)");
+    if (filename.isEmpty()) return false;
+
+    if (db.save(filename))
+    {
+        currentFileName = filename;
+        return true;
+    }
+
+    QMessageBox::warning(this, "Ошибка", "Не удалось сохранить файл.");
+    return false;
+}
+
+bool MainWindow::saveInDatabase()
+{
+    if (db.count() == 0)
+    {
+        QMessageBox::warning(this, "Предупреждение", "База данных пуста. Нечего сохранять!");
+        return false;
+    }
+
+    if (currentFileName.isEmpty())
+    {
+        return saveAsInDatabase();
+    }
+
+    if (db.save(currentFileName))
+    {
+        return true;
+    }
+    QMessageBox::warning(this, "Ошибка", "Не удалось сохранить файл.");
+    return false;
+}
+
+
+
 void MainWindow::openFromDatabase()
 {
+    if (db.isModified())
+    {
+        auto reply = QMessageBox::question(this, "Несохранённые изменения",
+                                           "Сохранить изменения в текущей базе перед открытием другой?",
+                                           QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
+        if (reply == QMessageBox::Cancel) return;
+        if (reply == QMessageBox::Yes && !saveInDatabase()) return; // Прерываем, если при сохранении нажали "Отмена"
+    }
 
-}
-void MainWindow::saveAsInDatabase()
-{
+    QString fileName = QFileDialog::getOpenFileName(this, "Открыть базу данных", "", "База данных (*.cars);;Все файлы (*)");
+    if (fileName.isEmpty()) return; // Пользователь нажал "Отмена" при выборе файла
 
+    if (db.load(fileName))
+    {
+        currentFileName = fileName;
+        update_browser();
+        if (db.count() > 0)
+        {
+            ui->browse_records->setCurrentRow(0);
+        }
+    }
+    else
+    {
+        QMessageBox::warning(this, "Ошибка", "Не удалось открыть файл.");
+    }
 }
+
+
+
 void MainWindow::createNewInDatabase()
 {
+    if (db.isModified())
+    {
+        auto reply = QMessageBox::question(this, "Несохранённые изменения",
+                                           "Сохранить изменения в текущей базе перед созданием новой?",
+                                           QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
+        if (reply == QMessageBox::Cancel) return;
+        if (reply == QMessageBox::Yes && !saveInDatabase()) return; // Прерываем, если при сохранении нажали "Отмена"
+    }
 
+    db.clear();
+    currentFileName.clear();
+    update_browser();
 }
 
 MainWindow::~MainWindow()

@@ -23,6 +23,7 @@ private:
     void update_browser();
     int last_amount = 0;
     CarsDatabase db;
+    QString currentFileName;
 
 private slots:
     void fillCarFromUI(Car &current_record);
@@ -33,10 +34,12 @@ private slots:
     void onTypeChanged(const QString &text);
     void onAmountChanged(int newValue);
     void currentRowChanged(int row);
-    void saveInDatabase();
     void openFromDatabase();
-    void saveAsInDatabase();
     void createNewInDatabase();
+    void onFileActionSelected(int index);
+    bool saveInDatabase();
+    bool saveAsInDatabase();
+
     // void only_type();
     // void cancel();
 

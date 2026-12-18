@@ -109,7 +109,7 @@ bool CarsDatabase::save(QString filename) const
     out << listCars;
     file.close();
 
-    modified = true;
+    modified = false;
     return true;
 }
 
@@ -121,10 +121,12 @@ bool CarsDatabase::load(QString filename)
     if (!file.open(QIODevice::ReadOnly)) return false;
 
     QDataStream in(&file);
+    listCars.clear();
     in >> listCars;
     file.close();
 
     QHashIterator<unsigned int, Car> itr(listCars);
+    maxId = 0;
     while (itr.hasNext())
     {
         itr.next();
@@ -137,3 +139,4 @@ bool CarsDatabase::load(QString filename)
     modified = false;
     return true;
 }
+
