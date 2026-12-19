@@ -2,8 +2,10 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include <QCloseEvent>
 #include "car.h"
 #include "carsdatabase.h"
+
 QT_BEGIN_NAMESPACE
 namespace Ui {
 class MainWindow;
@@ -18,12 +20,16 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
 
+protected:
+    void closeEvent(QCloseEvent *event) override;
+
 private:
     Ui::MainWindow *ui;
-    void update_browser();
+    void update_browser(); // вызывается ТОЛЬКО при открытии файла
+    void update_browser(const Car &car, int newRow, int oldRow = -1); // для создания и сохранения
     int last_amount = 0;
     CarsDatabase db;
-    QString currentFileName;
+    QStringList currentFileNames;
 
 private slots:
     void fillCarFromUI(Car &current_record);
@@ -39,9 +45,6 @@ private slots:
     void onFileActionSelected(int index);
     bool saveInDatabase();
     bool saveAsInDatabase();
-
-    // void only_type();
-    // void cancel();
-
 };
+
 #endif // MAINWINDOW_H

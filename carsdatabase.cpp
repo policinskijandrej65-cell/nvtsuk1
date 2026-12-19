@@ -114,29 +114,36 @@ bool CarsDatabase::save(QString filename) const
 }
 
 
-bool CarsDatabase::load(QString filename)
+bool CarsDatabase::load(QStringList &filenames)
 {
-    if (filename.isEmpty()) return false;
-    QFile file(filename);
-    if (!file.open(QIODevice::ReadOnly)) return false;
+    if (filenames.isEmpty()) return false;
 
-    QDataStream in(&file);
     listCars.clear();
-    in >> listCars;
-    file.close();
-
-    QHashIterator<unsigned int, Car> itr(listCars);
     maxId = 0;
-    while (itr.hasNext())
+
+    for (const QString &filename : filenames)
     {
-        itr.next();
-        if (itr.key() > maxId)
+        QFile file(filename);
+        if (!file.open(QIODevice::ReadOnly)) return false;
+
+        QDataStream in(&file);
+        QHash<unsigned int, Car> tempHash;
+        in >> tempHash;
+        file.close();
+
+        QHashIterator<unsigned int, Car> itr(tempHash);
+        while (itr.hasNext())
         {
-            maxId = itr.key();
+            itr.next();
+            Car car = itr.value();
+            maxId++;
+            car.id = maxId;
+            listCars.insert(car.id, car);
         }
     }
 
-    modified = false;
+    // Если загружен 1 файл — база считается неизменённой; если объединены несколько — её нужно сохранить как новую
+    modified = (filenames.size() > 1);
     return true;
 }
 

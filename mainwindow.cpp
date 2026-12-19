@@ -2,13 +2,14 @@
 #include "./ui_mainwindow.h"
 #include "validator.h"
 #include <QMessageBox>
+#include <QCloseEvent>
 #include <QFileDialog>
 
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
-{       
+{
     ui->setupUi(this);
 
     connect(ui->Save_button, SIGNAL(clicked()), this, SLOT(saveButtonPressed()));
@@ -27,11 +28,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(ui->save_mode, &QComboBox::activated, this, &MainWindow::onFileActionSelected);
 
-    // connect(ui->choose, SIGNAL(clicked()), this, SLOT(only_type()));
-
-    // connect(ui->cancel, SIGNAL(clicked()), this, SLOT(cancel()));
     ui->type_selector->addItems(CAR_TYPES);
-    //ui->only_type->addItems(CAR_TYPES);
     ui->firm_selector_2->addItems((FIRMS));
     ui->brand_name->setValidator(new Validator(this));
     QFont mono("Courier New", 10);
@@ -85,9 +82,31 @@ void MainWindow::update_browser()
     }
 }
 
+
+void MainWindow::update_browser(const Car &car, int newRow, int oldRow)
+{
+    if (oldRow >= 0)
+    {
+        delete ui->browse_records->takeItem(oldRow);
+    }
+
+    QString info = car.getBrandName();
+    int space = info.length();
+    while (space < 35) { info += " "; space++; }
+    space += QString::number(car.getAmount()).length();
+    info += QString::number(car.getAmount());
+    while (space < 42) { info += " "; space++; }
+    info += QString::number(car.getPrice());
+
+    QListWidgetItem *listItem = new QListWidgetItem(info);
+    listItem->setData(Qt::UserRole, car.id);
+    ui->browse_records->insertItem(newRow, listItem);
+    ui->browse_records->setCurrentRow(newRow);
+}
+
+
 void MainWindow::createRecord()
 {
-
     if (!ui->brand_name->hasAcceptableInput())
     {
         QMessageBox::warning(this, "Ошибка",
@@ -96,7 +115,7 @@ void MainWindow::createRecord()
         return;
     }
 
-    if ( ui->date_last_delivery->date() > QDate::currentDate())
+    if (ui->date_last_delivery->date() > QDate::currentDate())
     {
         QMessageBox::warning(this, "Ошибка",
                              "Дата введена неверно\n"
@@ -108,7 +127,7 @@ void MainWindow::createRecord()
 
     fillCarFromUI(current_record);
     int newRow = db.append(current_record);
-    update_browser();
+    update_browser(current_record, newRow);
     ui->browse_records->setCurrentRow(newRow);
 }
 
@@ -123,7 +142,7 @@ void MainWindow::deleteRecord()
 
     unsigned int id = item->data(Qt::UserRole).toUInt();
     db.remove(id);
-    update_browser();
+    delete ui->browse_records->takeItem(row);
 
     if (db.count() > 0)
     {
@@ -140,6 +159,7 @@ void MainWindow::saveButtonPressed()
 
     QListWidgetItem *item = ui->browse_records->item(row);
     if (item == nullptr) return;
+
     if (!ui->brand_name->hasAcceptableInput())
     {
         QMessageBox::warning(this, "Ошибка",
@@ -148,7 +168,7 @@ void MainWindow::saveButtonPressed()
         return;
     }
 
-    if ( ui->date_last_delivery->date() > QDate::currentDate())
+    if (ui->date_last_delivery->date() > QDate::currentDate())
     {
         QMessageBox::warning(this, "Ошибка",
                              "Дата введена неверно\n"
@@ -161,13 +181,11 @@ void MainWindow::saveButtonPressed()
     fillCarFromUI(updatedCar);
 
     int newRow = db.update(updatedCar);
-    update_browser();
     if (newRow >= 0)
     {
-        ui->browse_records->setCurrentRow(newRow);
+        update_browser(updatedCar, newRow, row);
     }
 }
-
 
 
 void MainWindow::onTypeChanged(const QString &text)
@@ -182,7 +200,6 @@ void MainWindow::onTypeChanged(const QString &text)
 }
 
 
-
 void MainWindow::onAmountChanged(int newValue)
 {
     if (newValue > last_amount)
@@ -191,7 +208,6 @@ void MainWindow::onAmountChanged(int newValue)
     }
     last_amount = newValue;
 }
-
 
 
 void MainWindow::currentRowChanged(int row)
@@ -219,67 +235,67 @@ void MainWindow::currentRowChanged(int row)
     ui->type_selector->setCurrentText(record.getType());
     ui->firm_selector_2->setCurrentText(record.getCarFirm());
     ui->date_last_delivery->setDate(record.getDateLastDelivery());
-};
-
+}
 
 
 void MainWindow::insert10()
 {
-
     int last_row = -1;
 
     for (int i = 0; i < 10; i++)
     {
         Car current_record;
-        current_record.setBrandName("exampleCar"+QString::number(db.count() + 1));
+        current_record.setBrandName("exampleCar" + QString::number(db.count() + 1));
         current_record.setAmount(i);
-        current_record.setEngineV(0.5 * i + i / 10);
-        current_record.setPrice(20+i);
+        current_record.setEngineV(0.5f * (i + 1));
+        current_record.setPrice(20 + i);
         last_row = db.append(current_record);
+        update_browser(current_record, last_row);
     }
-    update_browser();
     if (last_row >= 0)
     {
         ui->browse_records->setCurrentRow(last_row);
     }
 }
 
+
 void MainWindow::onFileActionSelected(int index)
 {
     switch(index)
     {
-        case 0:
-            createNewInDatabase();
-            break;
+    case 0:
+        createNewInDatabase();
+        break;
 
-        case 1:
-            openFromDatabase();
-            break;
+    case 1:
+        openFromDatabase();
+        break;
 
-        case 2:
-            saveInDatabase();
-            break;
+    case 2:
+        saveInDatabase();
+        break;
 
-        case 3:
-            saveAsInDatabase();
-            break;
+    case 3:
+        saveAsInDatabase();
+        break;
     }
 }
 
+
 bool MainWindow::saveAsInDatabase()
 {
-    if (db.count() == 0)
+    if (db.count() == 0 && currentFileNames.isEmpty())
     {
         QMessageBox::warning(this, "Предупреждение", "База данных пуста. Нечего сохранять!");
         return false;
     }
 
-    QString filename = QFileDialog::getSaveFileName(this, "Сохранить базу данных", "", "База данных (*.cars);;Все файлы (*)");
+    QString filename = QFileDialog::getSaveFileName(this, "Сохранить базу данных", "", "База данных (*.cars)");
     if (filename.isEmpty()) return false;
 
     if (db.save(filename))
     {
-        currentFileName = filename;
+        currentFileNames = QStringList{filename};
         return true;
     }
 
@@ -289,26 +305,19 @@ bool MainWindow::saveAsInDatabase()
 
 bool MainWindow::saveInDatabase()
 {
-    if (db.count() == 0)
-    {
-        QMessageBox::warning(this, "Предупреждение", "База данных пуста. Нечего сохранять!");
-        return false;
-    }
-
-    if (currentFileName.isEmpty())
+    if (currentFileNames.size() != 1)
     {
         return saveAsInDatabase();
     }
 
-    if (db.save(currentFileName))
+    if (db.save(currentFileNames.first()))
     {
         return true;
     }
+
     QMessageBox::warning(this, "Ошибка", "Не удалось сохранить файл.");
     return false;
 }
-
-
 
 void MainWindow::openFromDatabase()
 {
@@ -318,15 +327,15 @@ void MainWindow::openFromDatabase()
                                            "Сохранить изменения в текущей базе перед открытием другой?",
                                            QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
         if (reply == QMessageBox::Cancel) return;
-        if (reply == QMessageBox::Yes && !saveInDatabase()) return; // Прерываем, если при сохранении нажали "Отмена"
+        if (reply == QMessageBox::Yes && !saveInDatabase()) return;
     }
 
-    QString fileName = QFileDialog::getOpenFileName(this, "Открыть базу данных", "", "База данных (*.cars);;Все файлы (*)");
-    if (fileName.isEmpty()) return; // Пользователь нажал "Отмена" при выборе файла
+    QStringList fileNames = QFileDialog::getOpenFileNames(this, "Открыть базу данных", "", "База данных (*.cars)");
+    if (fileNames.isEmpty()) return;
 
-    if (db.load(fileName))
+    if (db.load(fileNames))
     {
-        currentFileName = fileName;
+        currentFileNames = (fileNames.size() == 1) ? fileNames : QStringList();
         update_browser();
         if (db.count() > 0)
         {
@@ -339,8 +348,6 @@ void MainWindow::openFromDatabase()
     }
 }
 
-
-
 void MainWindow::createNewInDatabase()
 {
     if (db.isModified())
@@ -349,14 +356,34 @@ void MainWindow::createNewInDatabase()
                                            "Сохранить изменения в текущей базе перед созданием новой?",
                                            QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
         if (reply == QMessageBox::Cancel) return;
-        if (reply == QMessageBox::Yes && !saveInDatabase()) return; // Прерываем, если при сохранении нажали "Отмена"
+        if (reply == QMessageBox::Yes && !saveInDatabase()) return;
     }
 
     db.clear();
-    currentFileName.clear();
-    update_browser();
+    currentFileNames.clear();
+    ui->browse_records->clear();
 }
 
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    if (db.isModified())
+    {
+        auto reply = QMessageBox::question(this, "Несохранённые изменения",
+                                           "Сохранить изменения в базе данных перед выходом?",
+                                           QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
+        if (reply == QMessageBox::Cancel)
+        {
+            event->ignore();
+            return;
+        }
+        if (reply == QMessageBox::Yes && !saveInDatabase())
+        {
+            event->ignore();
+            return;
+        }
+    }
+    event->accept();
+}
 MainWindow::~MainWindow()
 {
     delete ui;

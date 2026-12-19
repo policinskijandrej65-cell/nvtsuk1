@@ -2,17 +2,18 @@
 
 Car::Car()
 {
+    this->car_type = CAR_TYPES.at(0);
     this->props.car_firm = FIRMS.at(0);
     this->id = 0;
     this->amount = 0;
     this->props.brand_name = "";
-    this->props.engine_V = 0;
-    this->props.human_capacity = 0;
-    this->props.weight_capacity = 0;
-    this->props.max_speed = 0;
-    this->props.from_1_to_100 = 0;
+    this->props.engine_V = 0.5f;
+    this->props.human_capacity = 1;
+    this->props.weight_capacity = 100;
+    this->props.max_speed = 60;
+    this->props.from_1_to_100 = 5.0f;
     this->props.climate_control = false;
-    this->price = 0;
+    this->price = 20;
     this->date_last_delivery = QDate::currentDate();
 }
 

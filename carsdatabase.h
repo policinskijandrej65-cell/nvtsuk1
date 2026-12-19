@@ -10,6 +10,7 @@ public:
 private:
     unsigned int maxId;
     QHash<unsigned int, Car> listCars;
+    // QVector<unsigned int> sortedListCars;
     mutable bool modified;
 public:
     int count() const;
@@ -19,7 +20,7 @@ public:
     void record(unsigned int id, Car &record) const;
     const QVector<browserProps> records() const; //добавить структуру для записи записи в брузер
     bool save(QString filename) const;
-    bool load(QString filename);
+    bool load(QStringList &filenames);
     void clear();
     bool isModified() const;
 
